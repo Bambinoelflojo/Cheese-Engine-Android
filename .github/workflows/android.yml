@@ -48,16 +48,9 @@ jobs:
           haxelib set lime 8.1.2
           haxelib set openfl 9.3.3
           haxelib git flxanimate https://github.com/Dot-Stuff/flxanimate 768740a56b26aa0c072720e0d1236b94afe68e3e
-          haxelib git linc_luajit https://github.com/superpowers04/linc_luajit 1906c4a96f6bb6df66562b3f24c62f4c5bba14a7
+          haxelib git linc_luajit https://github.com/Sirox228/linc_luajit
           haxelib git away3d https://github.com/openfl/away3d
-      - name: Parchear linc_luajit para Android
-        run: |
-          LINC="$HOME/.haxelib/linc_luajit"
-          rm -rf "$LINC/src/winapi"
-          find "$LINC" -name "CMakeLists.txt" -o -name "*.cmake" | while read f; do
-            sed -i '/winapi/d' "$f"
-            sed -i '/WindowsTerminalCPP/d' "$f"
-          done   
+
       - name: Configurar Android
         run: |
           haxelib run lime config ANDROID_SDK "$ANDROID_HOME"
@@ -72,4 +65,4 @@ jobs:
         with:
           name: CheeseEngine-Android-arm64
           path: export/release/android/bin/app/build/outputs/apk/release/*.apk
-          if-no-files-found: error
+          if-no-files-found: error   

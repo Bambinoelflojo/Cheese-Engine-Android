@@ -53,15 +53,9 @@ jobs:
 
       - name: Parchear linc_luajit
         run: |
-          HAXELIB_ROOT=$(haxelib path hxcpp | head -1)
-          echo "Haxelib root: $HAXELIB_ROOT"
-          echo "=== Buscando winapi ==="
-          find "$HAXELIB_ROOT" -path "*/winapi" -type d 2>/dev/null
-          find "$HAXELIB_ROOT" -path "*/winapi" -type d -exec rm -rf {} + 2>/dev/null
-          find "$HAXELIB_ROOT" -name "WindowsTerminalCPP.cpp" -delete 2>/dev/null
-          echo "=== Verificando ==="
-          find "$HAXELIB_ROOT" -name "WindowsTerminalCPP.cpp" 2>/dev/null
-          echo "Parcheo terminado"   
+          find / -name "WindowsTerminalCPP.cpp" 2>/dev/null -exec echo {} \;
+          find / -name "WindowsTerminalCPP.cpp" 2>/dev/null -exec sh -c 'echo "// empty" > "$1"' _ {} \;
+          echo "Parcheo OK"    
 
       - name: Configurar Android
         run: |

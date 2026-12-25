@@ -59,9 +59,10 @@ jobs:
           LINC="$HOME/.haxelib/linc_luajit"
           rm -rf "$LINC"
           rm -f "$LINC"
-          cp -r /tmp/linc_luajit "$LINC"
+          mkdir -p "$LINC"
+          cp -r /tmp/linc_luajit/. "$LINC/"
           cd "$LINC"
-          haxelib set linc_luajit
+          haxelib set linc_luajit   
 
       - name: Configurar Android
         run: |

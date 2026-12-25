@@ -56,15 +56,14 @@ jobs:
           rm -rf /tmp/linc_luajit/src/winapi
           find /tmp/linc_luajit -name "CMakeLists.txt" -exec sed -i '/winapi/d; /WindowsTerminalCPP/d' {} \;
           find /tmp/linc_luajit -name "*.cmake" -exec sed -i '/winapi/d; /WindowsTerminalCPP/d' {} \;
-          LINC="$HOME/.haxelib/linc_luajit"
-          rm -rf "$LINC"
-          rm -f "$LINC"
-          mkdir -p "$LINC"
-          cp -r /tmp/linc_luajit/. "$LINC/"
-          cd "$LINC"
+          HAXELIB_DIR=$(dirname $(haxelib path hxcpp))
+          echo "Haxelib dir: $HAXELIB_DIR"
+          rm -rf "$HAXELIB_DIR/linc_luajit"
+          cp -r /tmp/linc_luajit "$HAXELIB_DIR/linc_luajit"
+          cd "$HAXELIB_DIR/linc_luajit"
           haxelib set linc_luajit   
-
       - name: Configurar Android
+
         run: |
           haxelib run lime config ANDROID_SDK "$ANDROID_HOME"
           haxelib run lime config ANDROID_NDK_ROOT "${{ steps.ndk.outputs.ndk-path }}"

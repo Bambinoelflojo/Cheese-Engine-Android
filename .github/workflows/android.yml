@@ -53,12 +53,15 @@ jobs:
 
       - name: Parchear linc_luajit
         run: |
-          LINC=$(haxelib path linc_luajit | head -1)
-          echo "Ruta: $LINC"
-          rm -rf "$LINC/src/winapi"
-          find "$LINC" -name "CMakeLists.txt" -exec sed -i '/winapi/d; /WindowsTerminalCPP/d' {} \;
-          find "$LINC" -name "*.cmake" -exec sed -i '/winapi/d; /WindowsTerminalCPP/d' {} \;
-          echo "Parcheo OK"   
+          HAXELIB_ROOT=$(haxelib path hxcpp | head -1)
+          echo "Haxelib root: $HAXELIB_ROOT"
+          echo "=== Buscando winapi ==="
+          find "$HAXELIB_ROOT" -path "*/winapi" -type d 2>/dev/null
+          find "$HAXELIB_ROOT" -path "*/winapi" -type d -exec rm -rf {} + 2>/dev/null
+          find "$HAXELIB_ROOT" -name "WindowsTerminalCPP.cpp" -delete 2>/dev/null
+          echo "=== Verificando ==="
+          find "$HAXELIB_ROOT" -name "WindowsTerminalCPP.cpp" 2>/dev/null
+          echo "Parcheo terminado"   
 
       - name: Configurar Android
         run: |

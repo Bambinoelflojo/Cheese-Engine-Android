@@ -50,7 +50,7 @@ jobs:
           haxelib git flxanimate https://github.com/Dot-Stuff/flxanimate 768740a56b26aa0c072720e0d1236b94afe68e3e
           haxelib git away3d https://github.com/openfl/away3d
 
-       - name: Instalar linc_luajit manualmente
+      - name: Instalar linc_luajit manualmente
         run: |
           git clone https://github.com/superpowers04/linc_luajit.git /tmp/linc_luajit
           rm -rf /tmp/linc_luajit/src/winapi
@@ -61,7 +61,7 @@ jobs:
           rm -f "$LINC"
           cp -r /tmp/linc_luajit "$LINC"
           cd "$LINC"
-          haxelib set linc_luajit   
+          haxelib set linc_luajit
 
       - name: Configurar Android
         run: |

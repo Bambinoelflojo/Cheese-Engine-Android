@@ -47,9 +47,18 @@ jobs:
           haxelib install extension-androidtools 2.2.2 --skip-dependencies
           haxelib set lime 8.1.2
           haxelib set openfl 9.3.3
-          haxelib git flxanimate https://github.com/Dot-Stuff/flxanimate 768740a56b26aa0c072720e0d1236b94afe68e3e
-          haxelib git linc_luajit https://github.com/Psych-Slice/linc_luajit-mobile
+          haxelib git flxanimate https://github.com/Dot-Stuff/flxanimate 768740a56b26aa0c72720e0d1236b94afe68e3e
+          haxelib remove linc_luajit
+          haxelib git linc_luajit https://github.com/superpowers04/linc_luajit
           haxelib git away3d https://github.com/openfl/away3d
+
+      - name: Parchear linc_luajit
+        run: |
+          LINC=$(haxelib path linc_luajit)
+          echo "Ruta: $LINC"
+          rm -rf "$LINC/src/winapi"
+          find "$LINC" -name "CMakeLists.txt" -exec sed -i '/winapi/d; /WindowsTerminalCPP/d' {} \;
+          find "$LINC" -name "*.cmake" -exec sed -i '/winapi/d; /WindowsTerminalCPP/d' {} \;
 
       - name: Configurar Android
         run: |
@@ -63,6 +72,4 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: CheeseEngine-Android-arm64
-          path: export/release/android/bin/app/build/outputs/apk/release/*.apk
-          if-no-files-found: error   
+          name: CheeseEngine-An   

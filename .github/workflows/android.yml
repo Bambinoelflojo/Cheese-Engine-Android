@@ -53,9 +53,8 @@ jobs:
 
       - name: Parchear linc_luajit
         run: |
-          find / -name "WindowsTerminalCPP.cpp" 2>/dev/null -exec echo {} \;
-          find / -name "WindowsTerminalCPP.cpp" 2>/dev/null -exec sh -c 'echo "// empty" > "$1"' _ {} \;
-          echo "Parcheo OK"    
+          find / -name "WindowsTerminalCPP.cpp" 2>/dev/null -exec sh -c 'echo "// empty" > "$1"' _ {} \; || true
+          echo "Parcheo OK"   
 
       - name: Configurar Android
         run: |

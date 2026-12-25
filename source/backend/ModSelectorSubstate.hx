@@ -340,7 +340,7 @@ class ModSelectorSubstate extends MusicBeatSubstate
 				if (pack != null && pack.name != null)
 					newTitle = pack.name;
 				lime.app.Application.current.window.title = newTitle;
-				winapi.WindowsCPP.reDefineMainWindowTitle(newTitle);
+				#if (cpp && windows) winapi.WindowsCPP.reDefineMainWindowTitle(newTitle); #end
 
 				#if (cpp && windows) Main.applyModWindowColor(); #end
 

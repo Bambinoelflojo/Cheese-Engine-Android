@@ -32,7 +32,9 @@ class InitialState extends MusicBeatState
 				}
 
 				if (pack != null && pack.name != null)
-					winapi.WindowsCPP.reDefineMainWindowTitle(pack.name);
+					{
+					#if (cpp && windows) winapi.WindowsCPP.reDefineMainWindowTitle(pack.name); #end
+				}
 				#if (cpp && windows) Main.applyModWindowColor(); #end
 			} catch(e:Dynamic) {
 				trace("Error loading mod pack info: " + e);

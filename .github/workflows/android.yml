@@ -45,10 +45,10 @@ jobs:
           haxelib install tjson 1.4.0
           haxelib install hxvlc 2.0.1 --skip-dependencies
           haxelib install extension-androidtools 2.2.2 --skip-dependencies
+          haxelib install linc_luajit 0.0.7
           haxelib set lime 8.1.2
           haxelib set openfl 9.3.3
           haxelib git flxanimate https://github.com/Dot-Stuff/flxanimate 768740a56b26aa0c072720e0d1236b94afe68e3e
-          haxelib git linc_luajit https://github.com/ThomasDarkson/linc_luajit_updated
           haxelib git away3d https://github.com/openfl/away3d
 
       - name: Configurar Android
@@ -63,4 +63,6 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: CheeseEngine-An   
+          name: CheeseEngine-Android-arm64
+          path: export/release/android/bin/app/build/outputs/apk/release/*.apk
+          if-no-files-found: error   

@@ -56,6 +56,8 @@ jobs:
           LINC=$(haxelib path linc_luajit | head -1)
           echo "Ruta: $LINC"
           rm -rf "$LINC/src/winapi"
+          find "$LINC" -name "CMakeLists.txt" -exec sed -i '/winapi/d; /WindowsTerminalCPP/d' {} \;
+          find "$LINC" -name "*.cmake" -exec sed -i '/winapi/d; /WindowsTerminalCPP/d' {} \;
           echo "Parcheo OK"   
 
       - name: Configurar Android

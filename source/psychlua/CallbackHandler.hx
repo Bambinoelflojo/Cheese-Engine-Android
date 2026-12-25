@@ -52,14 +52,9 @@ class CallbackHandler
 		}
 		catch(e:haxe.Exception)
 		{
-			if(Lua_helper.sendErrorsToLua)
-			{
-				LuaL.error(l, 'CALLBACK ERROR! ${e.details()}');
-				return 0;
-			}
 			throw e;
 		}
 		return 0;
 	}
 }
-#end
+#end   

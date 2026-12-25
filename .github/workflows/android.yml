@@ -53,12 +53,10 @@ jobs:
 
       - name: Parchear linc_luajit
         run: |
-          LINC=$(haxelib path linc_luajit)
+          LINC=$(haxelib path linc_luajit | head -1)
           echo "Ruta: $LINC"
-          ls "$LINC/src/"
           rm -rf "$LINC/src/winapi"
-          ls "$LINC/src/"
-          echo "Parcheo OK"
+          echo "Parcheo OK"   
 
       - name: Configurar Android
         run: |

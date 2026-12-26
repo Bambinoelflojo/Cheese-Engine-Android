@@ -58,6 +58,12 @@ jobs:
           haxelib run lime config JAVA_HOME "$JAVA_HOME"
           haxelib run lime config ANDROID_SETUP true
 
+      # Sin esto Gradle se queda sin memoria al empaquetar los assets
+      - name: Memoria para Gradle
+        run: |
+          mkdir -p ~/.gradle
+          echo "org.gradle.jvmargs=-Xmx5g -Dfile.encoding=UTF-8" >> ~/.gradle/gradle.properties
+
       - name: Compilar (ARM64)
         run: haxelib run lime build android -release -ONLY_ARM64
 

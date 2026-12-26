@@ -9,6 +9,15 @@ import backend.ui.PsychUITheme;
 
 // Add a variable here and it will get automatically saved
 @:structInit class SaveVariables {
+	// Móvil
+	public var mobileControls:String = 'Hitbox';
+	public var extraHitbox:String = 'None';
+	public var extraPosition:String = 'Bottom';
+	public var hitboxStyle:String = 'Gradient';
+	public var hitboxAlpha:Float = 0.5;
+	public var padAlpha:Float = 0.45;
+	public var mobileVibration:Bool = false;
+	public var mobileKeepAwake:Bool = true;
 	public var downScroll:Bool = false;
 	public var middleScroll:Bool = false;
 	public var opponentStrums:Bool = true;

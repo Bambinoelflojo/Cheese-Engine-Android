@@ -1985,6 +1985,9 @@ class PlayState extends MusicBeatState
 	{
 		var strumLineX:Float = ClientPrefs.data.middleScroll ? STRUM_X_MIDDLESCROLL : STRUM_X;
 		var strumLineY:Float = ClientPrefs.data.downScroll ? (FlxG.height - 150) : 50;
+		#if mobile
+		if (player == 1) mobile.MobileLayout.hud(this);
+		#end
 		for (i in 0...4)
 		{
 			// FlxG.log.add(i);
@@ -2021,6 +2024,9 @@ class PlayState extends MusicBeatState
 
 			strumLineNotes.add(babyArrow);
 			babyArrow.playerPosition();
+			#if mobile
+			mobile.MobileLayout.strum(babyArrow, i, player);
+			#end
 		}
 
 		updateStrumlineBackgrounds();

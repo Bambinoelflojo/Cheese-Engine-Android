@@ -16,6 +16,7 @@ class OptionsState extends MusicBeatState
 		'Gameplay',
 		'Developer'
 		#if TRANSLATIONS_ALLOWED , 'Language' #end
+		#if mobile , 'Mobile' #end
 	];
 	private var grpOptions:FlxTypedGroup<Alphabet>;
 	private static var curSelected:Int = 0;
@@ -49,6 +50,10 @@ class OptionsState extends MusicBeatState
 				MusicBeatState.switchState(new options.NoteOffsetState());
 			case 'Developer':
 				openSubState(new options.DeveloperSettingsSubState());
+			#if mobile
+			case 'Mobile':
+				openSubState(new mobile.MobileSettingsSubState());
+			#end
 			case 'Language':
 				openSubState(new options.LanguageSubState());
 		}

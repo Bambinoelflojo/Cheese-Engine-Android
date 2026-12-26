@@ -191,6 +191,7 @@ class TouchControls extends Sprite
 		var w:Float = FlxG.stage.stageWidth;
 		var h:Float = FlxG.stage.stageHeight;
 		var s:Float = h / 7; // tamaño de un botón
+		opacity = ClientPrefs.data.padAlpha;
 
 		if (typing != null)
 		{
@@ -207,16 +208,7 @@ class TouchControls extends Sprite
 			preview.text = typing.text;
 			addChild(preview);
 		}
-		else if (now == 'play')
-		{
-			var lane:Float = w / 4;
-			var actions = ['note_left', 'note_down', 'note_up', 'note_right'];
-			var colors = [0xC24B99, 0x00FFFF, 0x12FA05, 0xF9393F];
-			for (i in 0...4)
-				add(new TouchKey(keyFor.bind(actions[i]), '', colors[i], lane * i, s * 1.2, lane, h - s * 1.2, 0.04, 0.22));
-
-			add(new TouchKey(keyFor.bind('pause'), 'II', 0xFFFFFF, w - s * 1.2, s * 0.1, s, s, opacity, 0.8));
-		}
+		else if (now == 'play') buildPlay(w, h, s);
 		else if (now == 'none') {}
 		else if (now == 'menu')
 		{
@@ -246,6 +238,67 @@ class TouchControls extends Sprite
 			fixed(FlxKey.SEVEN, 'EDIT', w - s * 5.7, s * 0.1, s);
 		}
 		else buildEditor(now, w, h);
+	}
+
+	/** Controles de partida: hitbox o flechas V-Slice, más los botones extra. */
+	function buildPlay(w:Float, h:Float, s:Float):Void
+	{
+		var prefs = ClientPrefs.data;
+		var actions = ['note_left', 'note_down', 'note_up', 'note_right'];
+		var colors = [0xC24B99, 0x00FFFF, 0x12FA05, 0xF9393F];
+		var invisible = prefs.hitboxStyle == 'Invisible';
+		var idle:Float = invisible ? 0.001 : prefs.hitboxAlpha * 0.15;
+		var pressed:Float = invisible ? 0.001 : prefs.hitboxAlpha;
+
+		var extras:Int = prefs.extraHitbox == 'None' ? 0 : Std.parseInt(prefs.extraHitbox);
+		var extraTop = prefs.extraPosition == 'Top';
+		var strip:Float = h * 0.2;
+		var top:Float = s * 1.2;
+		var bottom:Float = h;
+		var vslice = MobileLayout.isVSlice() && PlayState.instance != null && PlayState.instance.playerStrums.length >= 4;
+
+		if (extras > 0 && !vslice)
+		{
+			if (extraTop) top += strip;
+			else bottom -= strip;
+		}
+
+		// Con flechas V-Slice cada carril rodea a su flecha y son invisibles
+		var edges:Array<Float> = [0, w / 4, w / 2, w * 3 / 4, w];
+		if (vslice)
+		{
+			var strums = PlayState.instance.playerStrums.members;
+			var scale = FlxG.scaleMode.scale.x;
+			for (i in 1...4)
+				edges[i] = FlxG.game.x + (strums[i - 1].x + strums[i - 1].width / 2 + strums[i].x + strums[i].width / 2) / 2 * scale;
+			top = h * 0.5;
+		}
+
+		for (i in 0...4)
+		{
+			var lane = new TouchKey(keyFor.bind(actions[i]), '', colors[i], edges[i], top, edges[i + 1] - edges[i], bottom - top,
+				vslice ? 0.001 : idle, vslice ? 0.001 : pressed, prefs.hitboxStyle == 'Gradient');
+			lane.vibrate = prefs.mobileVibration;
+			add(lane);
+		}
+
+		var keys = [FlxKey.SPACE, FlxKey.SHIFT];
+		var names = ['SPACE', 'SHIFT'];
+		var extraColors = [0xFFD060, 0x60C0FF];
+		for (i in 0...extras)
+		{
+			var key:Int = keys[i];
+			var button = if (vslice)
+				new TouchKey(function() return key, names[i], extraColors[i], i == 0 ? s * 0.1 : w - s * 1.4, extraTop ? s * 1.4 : h - s * 1.4,
+					s * 1.3, s * 1.3, Math.max(idle * 3, 0.001), pressed);
+			else
+				new TouchKey(function() return key, '', extraColors[i], w / extras * i, extraTop ? s * 1.2 : h - strip, w / extras, strip,
+					idle, pressed, prefs.hitboxStyle == 'Gradient');
+			button.vibrate = prefs.mobileVibration;
+			add(button);
+		}
+
+		add(new TouchKey(keyFor.bind('pause'), 'II', 0xFFFFFF, w - s * 1.2, s * 0.1, s, s, opacity, 0.8));
 	}
 
 	/** Barra inferior de los editores. Plegada solo ocupa una fila. */
@@ -404,6 +457,10 @@ class TouchControls extends Sprite
 		release(button);
 	}
 
+	/** Vuelve a dibujar los botones después de cambiar las opciones. */
+	public function refresh():Void
+		context = null;
+
 	public function tapAction(action:String):Void
 		taps.push(keyFor(action));
 
@@ -450,6 +507,7 @@ class TouchControls extends Sprite
 		}
 		var key = button.getKey();
 		if (key <= 0) return;
+		if (button.vibrate) lime.ui.Haptic.vibrate(0, 20);
 		button.heldKey = key;
 		button.alpha = button.downAlpha;
 		releaseQueue.remove(key);
@@ -490,12 +548,13 @@ private class TouchKey extends Sprite
 	public var getKey:Void->Int;
 	public var heldKey:Int = -1;
 	public var holdTime:Float = 0;
+	public var vibrate:Bool = false;
 	public var onTap:Void->Void;
 	public var onHold:Void->Void;
 	public var upAlpha:Float;
 	public var downAlpha:Float;
 
-	public function new(getKey:Void->Int, label:String, color:Int, x:Float, y:Float, w:Float, h:Float, upAlpha:Float, downAlpha:Float)
+	public function new(getKey:Void->Int, label:String, color:Int, x:Float, y:Float, w:Float, h:Float, upAlpha:Float, downAlpha:Float, gradient:Bool = false)
 	{
 		super();
 		this.getKey = getKey;
@@ -504,7 +563,14 @@ private class TouchKey extends Sprite
 		this.x = x;
 		this.y = y;
 
-		graphics.beginFill(color);
+		if (gradient)
+		{
+			// Transparente arriba y con color abajo, como en P-Slice
+			var matrix = new openfl.geom.Matrix();
+			matrix.createGradientBox(w, h, Math.PI / 2);
+			graphics.beginGradientFill(LINEAR, [color, color], [0.05, 1], [0, 255], matrix);
+		}
+		else graphics.beginFill(color);
 		graphics.drawRoundRect(3, 3, w - 6, h - 6, 24, 24);
 		graphics.endFill();
 		alpha = upAlpha;

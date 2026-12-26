@@ -260,6 +260,7 @@ class Main extends Sprite
 
 		#if mobile
 		mobile.TouchControls.init();
+		lime.system.System.allowScreenTimeout = !ClientPrefs.data.mobileKeepAwake;
 		#end
 
 		#if !mobile

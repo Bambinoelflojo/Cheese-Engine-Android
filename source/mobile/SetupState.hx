@@ -5,7 +5,9 @@ import haxe.io.Path;
 import sys.FileSystem;
 import sys.io.File;
 
+
 /** Primera ejecución: pide el permiso y copia los datos del juego desde el APK. */
+@:access(lime.utils.AssetLibrary)
 class SetupState extends FlxState
 {
 	var text:FlxText;
@@ -13,6 +15,7 @@ class SetupState extends FlxState
 	var total:Int = 0;
 	var failed:Int = 0;
 	var finished:Bool = false;
+	var errors:Array<String> = [];
 
 	override function create():Void
 	{
@@ -49,8 +52,10 @@ class SetupState extends FlxState
 			show('Copiando los datos del juego...\n${total - pending.length} / $total\n\nSolo pasa la primera vez. No cierres el juego.');
 		else if (failed > 0)
 		{
-			show('No se pudieron copiar $failed archivos.\nLibera espacio y toca para reintentar.');
-			if (FlxG.mouse.justPressed) start();
+			// Se guarda el motivo y se puede seguir jugando
+			try File.saveContent('errores_copia.txt', errors.join('\n')) catch (e:Dynamic) {}
+			show('No se pudieron copiar $failed archivos.\nLa lista está en errores_copia.txt\n\nToca para continuar.');
+			if (FlxG.mouse.justPressed) done();
 		}
 		else done();
 	}
@@ -70,12 +75,17 @@ class SetupState extends FlxState
 			return;
 		}
 		failed = 0;
+		errors = [];
 		pending = lime.utils.Assets.list();
 		total = pending.length;
 	}
 
 	function copy(id:String):Void
 	{
+		// Los recursos incrustados (assets/embed, Flixel) ya van dentro del programa
+		var library = lime.utils.Assets.getLibrary('default');
+		if (library != null && library.classTypes.exists(id)) return;
+
 		var path = id.substr(id.indexOf(':') + 1);
 		// Lo que el usuario ha modificado en mods no se pisa
 		if ((StringTools.startsWith(path, 'mods/') || path == 'modsList.txt') && FileSystem.exists(path)) return;
@@ -90,6 +100,7 @@ class SetupState extends FlxState
 		catch (e:Dynamic)
 		{
 			trace('No se pudo copiar $id: $e');
+			errors.push('$id -> $e');
 			failed++;
 		}
 	}

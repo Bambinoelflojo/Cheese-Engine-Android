@@ -12,12 +12,14 @@ import openfl.ui.Multitouch;
 import openfl.ui.MultitouchInputMode;
 import flixel.input.keyboard.FlxKey;
 import states.PlayState;
+import backend.ui.PsychUIInputText;
 
 /**
  * Controles táctiles para Android.
  *
  * Cada botón envía la misma tecla que tengas configurada en Opciones > Controls,
  * así que menús, partida y scripts (Lua/HScript) funcionan sin cambios.
+ * En los editores hay una barra con sus atajos, rueda y clic derecho.
  * En la partida hay 4 carriles (la pantalla dividida en 4) y un botón de pausa;
  * fuera de ella, una cruceta y botones.
  */
@@ -30,7 +32,15 @@ class TouchControls extends Sprite
 	var buttons:Array<TouchKey> = [];
 	var touches:Map<Int, TouchKey> = new Map();
 	var releaseQueue:Array<Int> = [];
-	var gameplay:Null<Bool> = null;
+	var context:String = null;
+
+	// Editores
+	var panelOpen:Bool = false;
+	var rightClick:Bool = false;
+	var rightDown:Bool = false;
+	var held:Map<Int, Bool> = new Map(); // SHIFT, CTRL y ALT fijados
+	var typing:PsychUIInputText = null;
+	var preview:TextField;
 
 	public static function init():Void
 	{
@@ -41,7 +51,20 @@ class TouchControls extends Sprite
 		FlxG.stage.addChild(instance);
 
 		FlxG.stage.addEventListener(TouchEvent.TOUCH_END, instance.onTouchEnd);
-		FlxG.stage.addEventListener(Event.RESIZE, function(_) instance.gameplay = null);
+		FlxG.stage.addEventListener(Event.RESIZE, function(_) instance.context = null);
+
+		// Vuelve a sacar el teclado si se había cerrado y se toca el campo de texto
+		FlxG.stage.addEventListener(MouseEvent.MOUSE_UP, function(_)
+		{
+			if (instance.typing != null) FlxG.stage.window.textInputEnabled = true;
+		});
+
+		// Clic derecho: el siguiente toque se convierte en botón derecho
+		for (type in [MouseEvent.MOUSE_DOWN, MouseEvent.MOUSE_UP])
+		{
+			FlxG.stage.addEventListener(type, instance.onMouse, true, 100);
+			FlxG.stage.addEventListener(type, instance.onMouse, false, 100);
+		}
 		FlxG.signals.postUpdate.add(instance.update);
 
 		#if android
@@ -49,11 +72,21 @@ class TouchControls extends Sprite
 		#end
 	}
 
-	static function isGameplay():Bool
+	/** "play", "menu" o el nombre del editor abierto. */
+	static function getContext():String
 	{
+		if (FlxG.state == null) return 'menu';
+		if (Std.isOfType(FlxG.state.subState, states.editors.content.EditorPlayState)) return 'play';
+
 		var game:PlayState = PlayState.instance;
-		return game != null && FlxG.state == game && FlxG.state.subState == null
-			&& game.startedCountdown && !game.inCutscene && !game.endingSong;
+		if (game != null && FlxG.state == game && FlxG.state.subState == null
+			&& game.startedCountdown && !game.inCutscene && !game.endingSong)
+			return 'play';
+
+		var name = Type.getClassName(Type.getClass(FlxG.state));
+		if (name != null && StringTools.startsWith(name, 'states.editors.') && !StringTools.endsWith(name, 'MasterEditorMenu'))
+			return name.substr(name.lastIndexOf('.') + 1);
+		return 'menu';
 	}
 
 	function update():Void
@@ -62,20 +95,59 @@ class TouchControls extends Sprite
 		for (key in releaseQueue) send(KeyboardEvent.KEY_UP, key);
 		releaseQueue.resize(0);
 
+		// El selector de archivos ocupa toda la pantalla
+		visible = FilePicker.current == null;
+
+		var now = getContext();
+
 		// El botón "atrás" de Android funciona como ESC
 		#if android
-		if (FlxG.android.justPressed.BACK) send(KeyboardEvent.KEY_DOWN, keyFor(isGameplay() ? 'pause' : 'back'));
-		if (FlxG.android.justReleased.BACK) releaseQueue.push(keyFor(isGameplay() ? 'pause' : 'back'));
+		var backKey = keyFor(now == 'play' ? 'pause' : 'back');
+		if (FlxG.android.justPressed.BACK) send(KeyboardEvent.KEY_DOWN, backKey);
+		if (FlxG.android.justReleased.BACK) releaseQueue.push(backKey);
 		#end
 
-		var now:Bool = isGameplay();
-		if (now != gameplay) build(now);
+		if (now != context)
+		{
+			panelOpen = false;
+			rightClick = false;
+			clearModifiers();
+			build(now);
+		}
+
+		updateKeyboard();
+
+		// Botones que se repiten mientras se mantienen (rueda del ratón)
+		for (button in buttons)
+			if (button.onHold != null && button.heldKey != -1)
+			{
+				button.holdTime -= FlxG.elapsed;
+				if (button.holdTime <= 0)
+				{
+					button.holdTime = 0.1;
+					button.onHold();
+				}
+			}
 
 		// Con controles de teclado el juego ignora las pulsaciones en "modo mando"
 		if (Controls.instance != null && touches.iterator().hasNext()) Controls.instance.controllerMode = false;
 	}
 
-	function build(isPlay:Bool):Void
+	function updateKeyboard():Void
+	{
+		var focus = PsychUIInputText.focusOn;
+		if (focus != null && !focus.exists) focus = null;
+
+		if (focus != typing)
+		{
+			typing = focus;
+			FlxG.stage.window.textInputEnabled = focus != null;
+			build(context);
+		}
+		if (preview != null && typing != null) preview.text = typing.text;
+	}
+
+	function build(now:String):Void
 	{
 		for (button in buttons)
 		{
@@ -84,13 +156,33 @@ class TouchControls extends Sprite
 		}
 		buttons = [];
 		touches = new Map();
-		gameplay = isPlay;
+		context = now;
+		if (preview != null)
+		{
+			removeChild(preview);
+			preview = null;
+		}
 
 		var w:Float = FlxG.stage.stageWidth;
 		var h:Float = FlxG.stage.stageHeight;
 		var s:Float = h / 7; // tamaño de un botón
 
-		if (isPlay)
+		if (typing != null)
+		{
+			// El teclado tapa media pantalla: se muestra arriba lo que se escribe
+			preview = new TextField();
+			preview.defaultTextFormat = new TextFormat('_sans', Std.int(h / 24), 0x000000);
+			preview.background = true;
+			preview.backgroundColor = 0xFFFFFF;
+			preview.selectable = false;
+			preview.mouseEnabled = false;
+			preview.x = w * 0.15;
+			preview.width = w * 0.7;
+			preview.height = h / 15;
+			preview.text = typing.text;
+			addChild(preview);
+		}
+		else if (now == 'play')
 		{
 			var lane:Float = w / 4;
 			var actions = ['note_left', 'note_down', 'note_up', 'note_right'];
@@ -100,7 +192,7 @@ class TouchControls extends Sprite
 
 			add(new TouchKey(keyFor.bind('pause'), 'II', 0xFFFFFF, w - s * 1.2, s * 0.1, s, s, opacity, 0.8));
 		}
-		else
+		else if (now == 'menu')
 		{
 			var x:Float = s * 0.3;
 			var y:Float = h - s * 3.2;
@@ -113,18 +205,141 @@ class TouchControls extends Sprite
 			pad('back', 'B', w - s * 2.4, h - s * 1.3, s);
 			pad('reset', 'R', w - s * 1.3, h - s * 2.4, s);
 
-			// Teclas fijas que usan algunos menús (Freeplay, selector de mods)
+			// Teclas fijas que usan algunos menús (Freeplay, selector de mods, editores)
 			fixed(FlxKey.SPACE, 'SPACE', w - s * 1.3, s * 0.1, s);
 			fixed(FlxKey.CONTROL, 'CTRL', w - s * 2.4, s * 0.1, s);
 			fixed(FlxKey.TAB, 'TAB', w - s * 3.5, s * 0.1, s);
+			fixed(FlxKey.SEVEN, 'EDIT', w - s * 4.6, s * 0.1, s);
+		}
+		else buildEditor(now, w, h);
+	}
+
+	/** Barra inferior de los editores. Plegada solo ocupa una fila. */
+	function buildEditor(name:String, w:Float, h:Float):Void
+	{
+		var cell:Float = w / 16;
+		var tall:Float = h / 14;
+		var y:Float = h - tall;
+
+		tool(panelOpen ? 'OCULTAR' : 'TECLAS', 0, y, cell * 2, tall, function()
+		{
+			panelOpen = !panelOpen;
+			if (!panelOpen) clearModifiers();
+			build(context);
+		});
+		fixed(FlxKey.ESCAPE, 'ESC', cell * 2, y, cell, tall);
+		wheel('RUEDA ▲', 1, cell * 3, y, cell * 1.5, tall);
+		wheel('RUEDA ▼', -1, cell * 4.5, y, cell * 1.5, tall);
+		var right = tool('CLIC DER', cell * 6, y, cell * 1.5, tall, null);
+		right.onTap = function()
+		{
+			rightClick = !rightClick;
+			right.alpha = rightClick ? right.downAlpha : right.upAlpha;
+		};
+
+		if (!panelOpen) return;
+
+		var keys:String = switch (name)
+		{
+			case 'ChartingState': 'SPACE ENTER W S A D Q E Z X C V Y R F DELETE BACKSPACE';
+			case 'CharacterEditorState': 'W A S D LEFT DOWN UP RIGHT I J K L Q E R F C V Z SPACE';
+			case 'StageEditorState': 'W A S D LEFT DOWN UP RIGHT I J K L Q E R F SPACE';
+			case 'DialogueCharacterEditorState': 'W A S D LEFT DOWN UP RIGHT I J K L Q E R H SPACE';
+			case 'DialogueEditorState': 'W A S D O P SPACE';
+			case 'MenuCharacterEditorState': 'LEFT DOWN UP RIGHT SPACE';
+			case 'NoteSplashEditorState' | 'HoldCoverEditorState': 'LEFT DOWN UP RIGHT F R C V SPACE';
+			default: 'UP DOWN LEFT RIGHT SPACE ENTER';
+		}
+
+		var list = keys.split(' ');
+		var perRow = 14;
+		for (i in 0...list.length)
+		{
+			var row = Std.int(i / perRow);
+			var label = switch (list[i])
+			{
+				case 'LEFT': '◀';
+				case 'RIGHT': '▶';
+				case 'UP': '▲';
+				case 'DOWN': '▼';
+				case 'BACKSPACE': 'BORRAR';
+				case 'DELETE': 'SUPR';
+				default: list[i];
+			}
+			fixed(FlxKey.fromString(list[i]), label, cell * (i % perRow), y - tall * (row + 1), cell, tall);
+		}
+
+		// SHIFT, CTRL y ALT se quedan pulsados hasta volver a tocarlos
+		var mods = [FlxKey.SHIFT, FlxKey.CONTROL, FlxKey.ALT];
+		var names = ['SHIFT', 'CTRL', 'ALT'];
+		for (i in 0...3)
+		{
+			var key:Int = mods[i];
+			var button = tool(names[i], cell * (8 + i * 1.5), y, cell * 1.5, tall, null);
+			if (held.exists(key)) button.alpha = button.downAlpha;
+			button.onTap = function()
+			{
+				if (held.exists(key))
+				{
+					held.remove(key);
+					send(KeyboardEvent.KEY_UP, key);
+					button.alpha = button.upAlpha;
+				}
+				else
+				{
+					held.set(key, true);
+					send(KeyboardEvent.KEY_DOWN, key);
+					button.alpha = button.downAlpha;
+				}
+			};
+		}
+	}
+
+	function tool(label:String, x:Float, y:Float, w:Float, h:Float, onTap:Void->Void):TouchKey
+	{
+		var button = new TouchKey(null, label, 0xFFD060, x, y, w, h, 0.55, 0.95);
+		button.onTap = onTap;
+		add(button);
+		return button;
+	}
+
+	function wheel(label:String, delta:Int, x:Float, y:Float, w:Float, h:Float):Void
+	{
+		var button = tool(label, x, y, w, h, null);
+		button.onHold = function()
+		{
+			FlxG.stage.dispatchEvent(new MouseEvent(MouseEvent.MOUSE_WHEEL, true, false, 0, 0, null, false, false, false, false, delta));
+		};
+	}
+
+	function clearModifiers():Void
+	{
+		for (key in held.keys()) releaseQueue.push(key);
+		held = new Map();
+	}
+
+	function onMouse(e:MouseEvent):Void
+	{
+		if (!rightClick && !rightDown) return;
+		if (Std.isOfType(e.target, TouchKey)) return;
+
+		var down = e.type == MouseEvent.MOUSE_DOWN;
+		if (!down && !rightDown) return;
+		e.stopImmediatePropagation();
+		rightDown = down;
+		FlxG.stage.dispatchEvent(new MouseEvent(down ? MouseEvent.RIGHT_MOUSE_DOWN : MouseEvent.RIGHT_MOUSE_UP, true, false, e.stageX, e.stageY));
+		if (!down)
+		{
+			rightClick = false;
+			build(context);
 		}
 	}
 
 	inline function pad(action:String, label:String, x:Float, y:Float, size:Float):Void
 		add(new TouchKey(keyFor.bind(action), label, 0xFFFFFF, x, y, size, size, opacity * 0.6, opacity * 1.6));
 
-	inline function fixed(key:FlxKey, label:String, x:Float, y:Float, size:Float):Void
-		add(new TouchKey(function() return (key : Int), label, 0xFFFFFF, x, y, size, size * 0.7, opacity * 0.6, opacity * 1.6));
+	function fixed(key:FlxKey, label:String, x:Float, y:Float, width:Float, ?height:Float):Void
+		add(new TouchKey(function() return (key : Int), label, 0xFFFFFF, x, y, width, height != null ? height : width * 0.7, opacity * 0.6, opacity * 1.6));
 
 	function add(button:TouchKey):Void
 	{
@@ -153,6 +368,18 @@ class TouchControls extends Sprite
 	function press(button:TouchKey):Void
 	{
 		if (button.heldKey != -1) return;
+		if (button.getKey == null) // botón de herramienta
+		{
+			if (button.onHold != null)
+			{
+				button.heldKey = 0;
+				button.holdTime = 0.35;
+				button.alpha = button.downAlpha;
+				button.onHold();
+			}
+			else if (button.onTap != null) button.onTap();
+			return;
+		}
 		var key = button.getKey();
 		if (key <= 0) return;
 		button.heldKey = key;
@@ -165,7 +392,7 @@ class TouchControls extends Sprite
 	function release(button:TouchKey):Void
 	{
 		if (button.heldKey == -1) return;
-		releaseQueue.push(button.heldKey);
+		if (button.heldKey > 0) releaseQueue.push(button.heldKey);
 		button.heldKey = -1;
 		button.alpha = button.upAlpha;
 	}
@@ -194,6 +421,9 @@ private class TouchKey extends Sprite
 {
 	public var getKey:Void->Int;
 	public var heldKey:Int = -1;
+	public var holdTime:Float = 0;
+	public var onTap:Void->Void;
+	public var onHold:Void->Void;
 	public var upAlpha:Float;
 	public var downAlpha:Float;
 
@@ -213,7 +443,7 @@ private class TouchKey extends Sprite
 
 		if (label != '')
 		{
-			var size = Std.int(h * (label.length > 2 ? 0.3 : 0.45));
+			var size = Std.int(Math.min(h * (label.length > 2 ? 0.3 : 0.45), w * 1.4 / Math.max(2, label.length)));
 			var text = new TextField();
 			text.defaultTextFormat = new TextFormat('_sans', size, 0x000000, true, null, null, null, null, TextFormatAlign.CENTER);
 			text.selectable = false;

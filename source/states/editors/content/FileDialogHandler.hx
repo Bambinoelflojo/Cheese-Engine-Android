@@ -1,6 +1,10 @@
 package states.editors.content;
 
+#if mobile
+import mobile.MobileFileReference as FileReference;
+#else
 import openfl.net.FileReference;
+#end
 import openfl.events.Event;
 import openfl.events.IOErrorEvent;
 import flash.net.FileFilter;
@@ -130,7 +134,7 @@ class FileDialogHandler extends FlxBasic
 	{
 		removeEvents();
 		this.completed = true;
-		if(onCancel != null) onError();
+		if(onCancel != null) onCancel();
 	}
 
 	function onErrorFn(_)
@@ -210,6 +214,9 @@ class FileReferenceCustom extends FileReference
 		openFileDialog.onSelect.add(openFileDialog_onSelect);
 		openFileDialog.browse(browseType, filter, defaultName, title);
 		return true;
+		#elseif mobile
+		if (browseType == OPEN_DIRECTORY) return browseDirectory();
+		return browse(typeFilter);
 		#elseif (js && html5)
 		var filter = null;
 		if (typeFilter != null)

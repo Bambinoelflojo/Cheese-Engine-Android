@@ -99,6 +99,53 @@ class FlxGraphicsShader extends GraphicsShader
 			initGood(glFragmentSource, glVertexSource);
 	}
 
+	#if lime_opengles
+	// Android: la conversión de los shaders está en mobile.GLSLCompat
+	public function initGood(glFragmentSource:String, glVertexSource:String)
+	{
+		@:privateAccess
+		var gl = __context.gl;
+		var id = 'gles' + glVertexSource + glFragmentSource;
+
+		@:privateAccess
+		if (__context.__programs.exists(id) && save)
+			program = __context.__programs.get(id);
+		else
+		{
+			program = __context.createProgram(GLSL);
+
+			var position:String = null;
+			@:privateAccess
+			for (param in __paramFloat)
+				if (param.name.indexOf("Position") > -1 && StringTools.startsWith(param.name, "openfl_"))
+				{
+					position = param.name;
+					break;
+				}
+
+			var built = mobile.GLSLCompat.build(gl, glVertexSource, glFragmentSource, position);
+			if (built == null)
+			{
+				// Muestra el error igual que en PC y dibuja sin efecto en vez de dejarlo en negro
+				try __createGLProgram(mobile.GLSLTranslator.translate(glVertexSource, false, ES100),
+					mobile.GLSLTranslator.translate(glFragmentSource, true, ES100))
+				catch (e:Dynamic) trace(e);
+
+				var plain = new FlxGraphicsShader(false);
+				built = mobile.GLSLCompat.build(gl, plain.glVertexSource, plain.glFragmentSource, position);
+			}
+
+			@:privateAccess
+			program.__glProgram = built;
+
+			@:privateAccess
+			if (save)
+				__context.__programs.set(id, program);
+		}
+
+		findLocations();
+	}
+	#else
 	public function initGood(glFragmentSource:String, glVertexSource:String)
 	{
 		@:privateAccess
@@ -158,40 +205,6 @@ class FlxGraphicsShader extends GraphicsShader
 		var fragment = glFragmentSource;
 		new_prefix += 'varying vec4 output_FragColor;\n';
 
-		#if lime_opengles
-		if(useNewerRendering){
-			new_prefix = new_prefix
-				.replace("attribute", "in")
-				.replace("varying", "out")
-				.replace("texture2D", "texture")
-				.replace("gl_FragColor", "output_FragColor");
-			vertex = vertex
-				.replace("attribute", "in")
-				.replace("varying", "out")
-				.replace("texture2D", "texture")
-				.replace("gl_FragColor", "output_FragColor");
-			fragment = fragment
-				.replace("varying", "in")
-				.replace("texture2D", "texture")
-				.replace("gl_FragColor", "output_FragColor");
-		}
-		else{
-			vertex = vertex
-				.replace("out", "varying")
-				.replace("in", "attribute")
-				.replace("texture", "texture2D")
-				.replace("output_FragColor", "gl_FragColor");
-			new_prefix = new_prefix
-				.replace("out", "varying")
-				.replace("in", "attribute")
-				.replace("texture", "texture2D")
-				.replace("output_FragColor", "gl_FragColor");
-			fragment = fragment
-				.replace("in", "attribute")
-				.replace("texture", "texture2D")
-				.replace("output_FragColor", "gl_FragColor");
-		}
-		#end
 		
 		vertex = new_prefix+vertex;
 		fragment = new_prefix+fragment;
@@ -215,6 +228,15 @@ class FlxGraphicsShader extends GraphicsShader
 			if (save)
 				__context.__programs.set(id, program);
 		}
+
+		findLocations();
+	}
+	#end
+
+	function findLocations():Void
+	{
+		@:privateAccess
+		var gl = __context.gl;
 
 		if (program != null)
 		{

@@ -241,7 +241,7 @@ class Assets
 		#if (lime_vorbis && lime > "7.9.0")
 		var path = getPath(id);
 		// TODO: What if it is a WAV or non-Vorbis file?
-		var vorbisFile = VorbisFile.fromFile(path);
+		var vorbisFile = VorbisFile.fromFile(mobile.Storage.abs(path));
 		var buffer = AudioBuffer.fromVorbisFile(vorbisFile);
 		return Sound.fromAudioBuffer(buffer);
 		#else

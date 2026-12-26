@@ -140,7 +140,7 @@ class TitleState extends MusicBeatState
 			var iconPath:String = Paths.modFolders('pack.png');
 			if(sys.FileSystem.exists(iconPath))
 			{
-				var icon = lime.graphics.Image.fromFile(iconPath);
+				var icon = lime.graphics.Image.fromFile(mobile.Storage.abs(iconPath));
 				lime.app.Application.current.window.setIcon(icon);
 			}
 		}

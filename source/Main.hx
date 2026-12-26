@@ -80,7 +80,7 @@ class Main extends Sprite
 	public static final game = {
 		width: 1280,
 		height: 720,
-		initialState: InitialState,
+		initialState: #if android mobile.SetupState #else InitialState #end,
 		framerate: 60,
 		skipSplash: true,
 		startFullscreen: false
@@ -125,11 +125,8 @@ class Main extends Sprite
 		#end
 
 		#if android
-		// Carpeta accesible del juego: Android/data/<paquete>/files
-		Sys.setCwd(Path.addTrailingSlash(AndroidContext.getExternalFilesDir()));
-		#if MODS_ALLOWED
-		if (!FileSystem.exists('mods')) FileSystem.createDirectory('mods');
-		#end
+		// Sin permiso todavía, se usa la carpeta privada hasta que SetupState lo consiga
+		if (!mobile.Storage.enter()) Sys.setCwd(Path.addTrailingSlash(AndroidContext.getExternalFilesDir()));
 		#elseif ios
 		Sys.setCwd(lime.system.System.applicationStorageDirectory);
 		#end

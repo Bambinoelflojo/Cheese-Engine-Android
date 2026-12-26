@@ -131,5 +131,15 @@
 
 	<!-- ANDROID -->
 	<haxelib name="extension-androidtools" if="android" />
+	<!-- Carpeta /storage/emulated/0/CheeseEngine -->
+	<config:android permission="android.permission.WAKE_LOCK" if="android" />
+	<config:android permission="android.permission.INTERNET" if="android" />
+	<config:android permission="android.permission.VIBRATE" if="android" />
+	<config:android permission="android.permission.ACCESS_NETWORK_STATE" if="android" />
+	<config:android permission="android.permission.READ_EXTERNAL_STORAGE" if="android" />
+	<config:android permission="android.permission.WRITE_EXTERNAL_STORAGE" if="android" />
+	<config:android permission="android.permission.MANAGE_EXTERNAL_STORAGE" if="android" />
+	<template path="templates/AndroidManifest.xml" rename="app/src/main/AndroidManifest.xml" if="android" />
+
 	<certificate path="key.keystore" password="cheeseengine" alias="cheese" alias-password="cheeseengine" if="android" />
 </project>

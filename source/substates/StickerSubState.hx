@@ -525,7 +525,7 @@ class StickerSprite extends FlxSprite
 					var fullPath = stickerPath + '.png';
 					if(FileSystem.exists(fullPath))
 					{
-						var bmp = BitmapData.fromFile(fullPath);
+						var bmp = BitmapData.fromFile(mobile.Storage.abs(fullPath));
 						if(bmp != null && bmp.width > 1 && bmp.height > 1)
 						{
 							cachedBitmap = bmp;
@@ -550,7 +550,7 @@ class StickerSprite extends FlxSprite
 				var fnfPath = 'assets/shared/images/$cacheKey.png';
 				if(FileSystem.exists(fnfPath))
 				{
-					var bmp = BitmapData.fromFile(fnfPath);
+					var bmp = BitmapData.fromFile(mobile.Storage.abs(fnfPath));
 					if(bmp != null && bmp.width > 1 && bmp.height > 1)
 					{
 						cachedBitmap = bmp;

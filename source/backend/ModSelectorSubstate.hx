@@ -316,7 +316,7 @@ class ModSelectorSubstate extends MusicBeatSubstate
 					var defaultIconPath:String = "icon.png";
 					if (sys.FileSystem.exists(defaultIconPath))
 					{
-						var iconImage = lime.graphics.Image.fromFile(defaultIconPath);
+						var iconImage = lime.graphics.Image.fromFile(mobile.Storage.abs(defaultIconPath));
 						if(iconImage != null)
 						{
 							lime.app.Application.current.window.setIcon(iconImage);
@@ -347,7 +347,7 @@ class ModSelectorSubstate extends MusicBeatSubstate
 				var iconPath:String = Paths.modFolders('pack.png');
 				if (sys.FileSystem.exists(iconPath))
 				{
-					var icon = lime.graphics.Image.fromFile(iconPath);
+					var icon = lime.graphics.Image.fromFile(mobile.Storage.abs(iconPath));
 					lime.app.Application.current.window.setIcon(icon);
 				}
 				else
@@ -358,7 +358,7 @@ class ModSelectorSubstate extends MusicBeatSubstate
 					var defaultIconPath:String = "icon.png";
 					if (sys.FileSystem.exists(defaultIconPath))
 					{
-						var icon = lime.graphics.Image.fromFile(defaultIconPath);
+						var icon = lime.graphics.Image.fromFile(mobile.Storage.abs(defaultIconPath));
 						if (icon != null)
 							lime.app.Application.current.window.setIcon(icon);
 					}

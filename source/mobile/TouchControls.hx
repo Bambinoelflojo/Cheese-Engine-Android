@@ -32,6 +32,15 @@ class TouchControls extends Sprite
 	var buttons:Array<TouchKey> = [];
 	var touches:Map<Int, TouchKey> = new Map();
 	var releaseQueue:Array<Int> = [];
+	var taps:Array<Int> = []; // teclas pendientes de gestos, una por fotograma
+
+	// Gestos en los menús
+	var finger:Int = -1;
+	var startX:Float = 0;
+	var startY:Float = 0;
+	var moved:Bool = false;
+	var tapped:Bool = false;
+	var padOpen:Bool = false;
 	var context:String = null;
 
 	// Editores
@@ -65,6 +74,8 @@ class TouchControls extends Sprite
 			FlxG.stage.addEventListener(type, instance.onMouse, true, 100);
 			FlxG.stage.addEventListener(type, instance.onMouse, false, 100);
 		}
+		FlxG.stage.addEventListener(TouchEvent.TOUCH_BEGIN, instance.onSwipeStart);
+		FlxG.stage.addEventListener(TouchEvent.TOUCH_MOVE, instance.onSwipeMove);
 		FlxG.signals.postUpdate.add(instance.update);
 
 		#if android
@@ -76,6 +87,7 @@ class TouchControls extends Sprite
 	static function getContext():String
 	{
 		if (FlxG.state == null) return 'menu';
+		if (Std.isOfType(FlxG.state, SetupState)) return 'none';
 		if (Std.isOfType(FlxG.state.subState, states.editors.content.EditorPlayState)) return 'play';
 
 		var game:PlayState = PlayState.instance;
@@ -94,6 +106,18 @@ class TouchControls extends Sprite
 		// Las teclas se sueltan un fotograma después para no perder toques muy rápidos
 		for (key in releaseQueue) send(KeyboardEvent.KEY_UP, key);
 		releaseQueue.resize(0);
+
+		if (tapped)
+		{
+			tapped = false;
+			if (context == 'menu') MenuTouch.tap(this);
+		}
+		else if (releaseQueue.length == 0 && taps.length > 0)
+		{
+			var key = taps.shift();
+			send(KeyboardEvent.KEY_DOWN, key);
+			releaseQueue.push(key);
+		}
 
 		// El selector de archivos ocupa toda la pantalla
 		visible = FilePicker.current == null;
@@ -156,6 +180,7 @@ class TouchControls extends Sprite
 		}
 		buttons = [];
 		touches = new Map();
+		if (context != now) { padOpen = false; finger = -1; taps = []; }
 		context = now;
 		if (preview != null)
 		{
@@ -192,8 +217,17 @@ class TouchControls extends Sprite
 
 			add(new TouchKey(keyFor.bind('pause'), 'II', 0xFFFFFF, w - s * 1.2, s * 0.1, s, s, opacity, 0.8));
 		}
+		else if (now == 'none') {}
 		else if (now == 'menu')
 		{
+			pad('back', '◀ VOLVER', s * 0.1, s * 0.1, s);
+			tool(padOpen ? 'OCULTAR' : 'BOTONES', w - s * 1.3, s * 0.1, s * 1.2, s * 0.6, function()
+			{
+				padOpen = !padOpen;
+				build(context);
+			});
+			if (!padOpen) return;
+
 			var x:Float = s * 0.3;
 			var y:Float = h - s * 3.2;
 			pad('ui_up', '▲', x + s, y, s);
@@ -206,10 +240,10 @@ class TouchControls extends Sprite
 			pad('reset', 'R', w - s * 1.3, h - s * 2.4, s);
 
 			// Teclas fijas que usan algunos menús (Freeplay, selector de mods, editores)
-			fixed(FlxKey.SPACE, 'SPACE', w - s * 1.3, s * 0.1, s);
-			fixed(FlxKey.CONTROL, 'CTRL', w - s * 2.4, s * 0.1, s);
-			fixed(FlxKey.TAB, 'TAB', w - s * 3.5, s * 0.1, s);
-			fixed(FlxKey.SEVEN, 'EDIT', w - s * 4.6, s * 0.1, s);
+			fixed(FlxKey.SPACE, 'SPACE', w - s * 2.4, s * 0.1, s);
+			fixed(FlxKey.CONTROL, 'CTRL', w - s * 3.5, s * 0.1, s);
+			fixed(FlxKey.TAB, 'TAB', w - s * 4.6, s * 0.1, s);
+			fixed(FlxKey.SEVEN, 'EDIT', w - s * 5.7, s * 0.1, s);
 		}
 		else buildEditor(now, w, h);
 	}
@@ -357,12 +391,46 @@ class TouchControls extends Sprite
 
 	function onTouchEnd(e:TouchEvent):Void
 	{
+		if (e.touchPointID == finger)
+		{
+			finger = -1;
+			if (!moved) tapped = true;
+		}
 		var button = touches.get(e.touchPointID);
 		if (button == null) return;
 		touches.remove(e.touchPointID);
 		for (other in touches)
 			if (other == button) return; // otro dedo sigue pulsando
 		release(button);
+	}
+
+	public function tapAction(action:String):Void
+		taps.push(keyFor(action));
+
+	// Los botones detienen su evento, así que aquí solo llegan toques fuera de ellos
+	function onSwipeStart(e:TouchEvent):Void
+	{
+		if (context != 'menu' || FilePicker.current != null || finger != -1) return;
+		finger = e.touchPointID;
+		startX = e.stageX;
+		startY = e.stageY;
+		moved = false;
+	}
+
+	function onSwipeMove(e:TouchEvent):Void
+	{
+		if (e.touchPointID != finger) return;
+		var step:Float = FlxG.stage.stageHeight / 9;
+		var dx = e.stageX - startX;
+		var dy = e.stageY - startY;
+
+		if (Math.abs(dy) >= step && Math.abs(dy) >= Math.abs(dx)) tapAction(dy < 0 ? 'ui_down' : 'ui_up');
+		else if (Math.abs(dx) >= step * 1.5) tapAction(dx < 0 ? 'ui_left' : 'ui_right');
+		else return;
+
+		moved = true;
+		startX = e.stageX;
+		startY = e.stageY;
 	}
 
 	function press(button:TouchKey):Void

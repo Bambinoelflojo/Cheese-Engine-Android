@@ -9,9 +9,10 @@ Basado en el código de PC (whenkenas/Cheese-Engine, commit 368242a).
 2. Pestaña **Actions** > **Android APK** > **Run workflow**.
 3. Al terminar, descarga el APK desde los *Artifacts* de la ejecución.
 
-## Instalar mods
-Abre el juego una vez y copia tus mods en
-`Android/data/com.cheeseengine.android/files/mods/` (desde el PC por USB es lo más fácil).
+## Carpeta del juego y mods
+La primera vez pide permiso de **acceso a todos los archivos** y copia los datos a
+`/storage/emulated/0/CheeseEngine/` (puede tardar y ocupa el tamaño de los assets).
+Los mods van en `CheeseEngine/mods/`. Para forzar una copia nueva, borra `CheeseEngine/.datos`.
 
 ## Controles
 - Partida: 4 carriles táctiles y pausa arriba a la derecha.

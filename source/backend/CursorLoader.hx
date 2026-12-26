@@ -31,7 +31,7 @@ class CursorLoader
 		var modPath:String = Paths.mods(curMod + '/images/ui/cursor.png');
 		if (sys.FileSystem.exists(modPath))
 		{
-			_lastData = BitmapData.fromFile(modPath);
+			_lastData = BitmapData.fromFile(mobile.Storage.abs(modPath));
 			FlxG.mouse.load(_lastData);
 			return;
 		}
@@ -41,7 +41,7 @@ class CursorLoader
 			var globalPath:String = Paths.mods(mod + '/images/ui/cursor.png');
 			if (sys.FileSystem.exists(globalPath))
 			{
-				_lastData = BitmapData.fromFile(globalPath);
+				_lastData = BitmapData.fromFile(mobile.Storage.abs(globalPath));
 				FlxG.mouse.load(_lastData);
 				return;
 			}

@@ -26,12 +26,12 @@ class FunkinSoundTray extends FlxSoundTray
 		#if MODS_ALLOWED
 		var modPath:String = Paths.mods(Mods.currentModDirectory + '/images/soundtray/' + file + '.png');
 		if (sys.FileSystem.exists(modPath))
-			return BitmapData.fromFile(modPath);
+			return BitmapData.fromFile(mobile.Storage.abs(modPath));
 		for (mod in Mods.getGlobalMods())
 		{
 			var globalPath:String = Paths.mods(mod + '/images/soundtray/' + file + '.png');
 			if (sys.FileSystem.exists(globalPath))
-				return BitmapData.fromFile(globalPath);
+				return BitmapData.fromFile(mobile.Storage.abs(globalPath));
 		}
 		#end
 		return Assets.getBitmapData(Paths.getPath('images/soundtray/' + file + '.png', IMAGE));

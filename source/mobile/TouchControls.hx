@@ -40,6 +40,8 @@ class TouchControls extends Sprite
 	var startY:Float = 0;
 	var moved:Bool = false;
 	var tapped:Bool = false;
+	var tapX:Float = 0;
+	var tapY:Float = 0;
 	var padOpen:Bool = false;
 	var context:String = null;
 
@@ -110,7 +112,7 @@ class TouchControls extends Sprite
 		if (tapped)
 		{
 			tapped = false;
-			if (context == 'menu') MenuTouch.tap(this);
+			if (context == 'menu') MenuTouch.tap(this, tapX, tapY);
 		}
 		else if (releaseQueue.length == 0 && taps.length > 0)
 		{
@@ -447,7 +449,12 @@ class TouchControls extends Sprite
 		if (e.touchPointID == finger)
 		{
 			finger = -1;
-			if (!moved) tapped = true;
+			if (!moved)
+			{
+				tapped = true;
+				tapX = e.stageX;
+				tapY = e.stageY;
+			}
 		}
 		var button = touches.get(e.touchPointID);
 		if (button == null) return;
@@ -467,7 +474,8 @@ class TouchControls extends Sprite
 	// Los botones detienen su evento, así que aquí solo llegan toques fuera de ellos
 	function onSwipeStart(e:TouchEvent):Void
 	{
-		if (context != 'menu' || FilePicker.current != null || finger != -1) return;
+		// El toque más nuevo manda: si se perdió el final de otro, no se queda atascado
+		if (context != 'menu' || FilePicker.current != null) return;
 		finger = e.touchPointID;
 		startX = e.stageX;
 		startY = e.stageY;

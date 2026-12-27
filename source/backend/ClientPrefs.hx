@@ -10,6 +10,8 @@ import backend.ui.PsychUITheme;
 // Add a variable here and it will get automatically saved
 @:structInit class SaveVariables {
 	// Móvil
+	public var loaderThreads:String = 'Auto';
+	public var constantSpeed:Bool = false;
 	public var mobileControls:String = 'Hitbox';
 	public var extraHitbox:String = 'None';
 	public var extraPosition:String = 'Bottom';
@@ -197,6 +199,13 @@ class ClientPrefs {
 		FlxG.log.add("Settings saved!");
 	}
 
+	/** Con "velocidad constante" los FPS bajos no ralentizan el juego. */
+	public static function applyTiming():Void
+	{
+		FlxG.fixedTimestep = !data.constantSpeed;
+		FlxG.maxElapsed = data.constantSpeed ? 0.25 : 0.1;
+	}
+
 	public static function loadPrefs() {
 		#if ACHIEVEMENTS_ALLOWED Achievements.load(); #end
 
@@ -212,6 +221,8 @@ class ClientPrefs {
 			data.framerate = Std.int(FlxMath.bound(refreshRate, 60, 240));
 		}
 		#end
+
+		applyTiming();
 
 		if(data.framerate > FlxG.drawFramerate)
 		{

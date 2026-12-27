@@ -39,6 +39,24 @@ class Mods
 	inline public static function clearGlobalMods()
 		globalMods = [];
 
+	/** Los mods que se cargan según el modo elegido en el selector. */
+	public static function loadedMods():Array<String>
+	{
+		var mode:String = (FlxG.save != null && FlxG.save.data != null) ? FlxG.save.data.modMode : null;
+		if (mode == 'DISABLE MODS') return [];
+
+		var enabled = parseList().enabled;
+		if (mode == 'ALL MODS' || mode == 'MODS + FNF SONGS') return enabled;
+
+		// Un solo mod: el elegido y los marcados como globales en su pack.json
+		return enabled.filter(function(mod)
+		{
+			if (mod == currentModDirectory) return true;
+			var pack:Dynamic = getPack(mod);
+			return pack != null && pack.runsGlobally == true;
+		});
+	}
+
 	inline public static function pushGlobalMods()
 	{
 		globalMods = [];

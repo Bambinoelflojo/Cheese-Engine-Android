@@ -482,6 +482,8 @@ class LoadingState extends MusicBeatState
 		#if MULTITHREADED_LOADING
 		// Due to the Main thread and Discord thread, we decrease it by 2.
 		var threadCount:Int = Std.int(Math.max(1, getCPUThreadsCount() - #if DISCORD_ALLOWED 2 #else 1 #end));
+		if (ClientPrefs.data.loaderThreads != 'Auto') threadCount = Std.parseInt(ClientPrefs.data.loaderThreads);
+		if (!ClientPrefs.data.multithreadedCache) threadCount = 1;
 		#else
 		var threadCount:Int = 1;
 		#end

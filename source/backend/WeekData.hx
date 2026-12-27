@@ -79,7 +79,7 @@ class WeekData {
 		var directories:Array<String> = [Paths.mods(), Paths.getSharedPath()];
 		var originalLength:Int = directories.length;
 
-		for (mod in Mods.parseList().enabled)
+		for (mod in Mods.loadedMods())
 			directories.push(Paths.mods(mod + '/'));
 		#else
 		var directories:Array<String> = [Paths.getSharedPath()];

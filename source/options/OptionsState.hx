@@ -16,6 +16,7 @@ class OptionsState extends MusicBeatState
 		'Gameplay',
 		'Developer'
 		#if TRANSLATIONS_ALLOWED , 'Language' #end
+		, 'Optimization'
 		#if mobile , 'Mobile' #end
 	];
 	private var grpOptions:FlxTypedGroup<Alphabet>;
@@ -54,6 +55,8 @@ class OptionsState extends MusicBeatState
 			case 'Mobile':
 				openSubState(new mobile.MobileSettingsSubState());
 			#end
+			case 'Optimization':
+				openSubState(new options.OptimizationSubState());
 			case 'Language':
 				openSubState(new options.LanguageSubState());
 		}

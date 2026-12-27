@@ -20,7 +20,7 @@ class MainMenuState extends MusicBeatState
 	public static var cheeseEngineVersion:String = '1.61';
 	public static var curSelected:Int = 0;
 	public static var curColumn:MainMenuColumn = CENTER;
-	var allowMouse:Bool = true; //Turn this off to block mouse movement in menus
+	var allowMouse:Bool = #if mobile false #else true #end; //Turn this off to block mouse movement in menus
 
 	var menuItems:FlxTypedGroup<FlxSprite>;
 	var leftItem:FlxSprite;

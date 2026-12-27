@@ -298,7 +298,7 @@ class TouchControls extends Sprite
 			add(button);
 		}
 
-		add(new TouchKey(keyFor.bind('pause'), 'II', 0xFFFFFF, w - s * 1.2, s * 0.1, s, s, opacity, 0.8));
+		add(new TouchKey(keyFor.bind('pause'), 'II', 0xFFFFFF, w - s * 1.2, s * 0.1, s, s, Math.min(1, opacity * 1.7), 1));
 	}
 
 	/** Barra inferior de los editores. Plegada solo ocupa una fila. */
@@ -384,7 +384,7 @@ class TouchControls extends Sprite
 
 	function tool(label:String, x:Float, y:Float, w:Float, h:Float, onTap:Void->Void):TouchKey
 	{
-		var button = new TouchKey(null, label, 0xFFD060, x, y, w, h, 0.55, 0.95);
+		var button = new TouchKey(null, label, 0xFFD060, x, y, w, h, 0.85, 1);
 		button.onTap = onTap;
 		add(button);
 		return button;
@@ -423,10 +423,10 @@ class TouchControls extends Sprite
 	}
 
 	inline function pad(action:String, label:String, x:Float, y:Float, size:Float):Void
-		add(new TouchKey(keyFor.bind(action), label, 0xFFFFFF, x, y, size, size, opacity * 0.6, opacity * 1.6));
+		add(new TouchKey(keyFor.bind(action), label, 0xFFFFFF, x, y, size, size, Math.min(1, opacity * 1.7), 1));
 
 	function fixed(key:FlxKey, label:String, x:Float, y:Float, width:Float, ?height:Float):Void
-		add(new TouchKey(function() return (key : Int), label, 0xFFFFFF, x, y, width, height != null ? height : width * 0.7, opacity * 0.6, opacity * 1.6));
+		add(new TouchKey(function() return (key : Int), label, 0xFFFFFF, x, y, width, height != null ? height : width * 0.7, Math.min(1, opacity * 1.7), 1));
 
 	function add(button:TouchKey):Void
 	{
@@ -510,6 +510,7 @@ class TouchControls extends Sprite
 		if (button.vibrate) lime.ui.Haptic.vibrate(0, 20);
 		button.heldKey = key;
 		button.alpha = button.downAlpha;
+		button.squash(true);
 		releaseQueue.remove(key);
 		if (Controls.instance != null) Controls.instance.controllerMode = false;
 		send(KeyboardEvent.KEY_DOWN, key);
@@ -519,6 +520,7 @@ class TouchControls extends Sprite
 	{
 		if (button.heldKey == -1) return;
 		if (button.heldKey > 0) releaseQueue.push(button.heldKey);
+		button.squash(false);
 		button.heldKey = -1;
 		button.alpha = button.upAlpha;
 	}
@@ -549,10 +551,15 @@ private class TouchKey extends Sprite
 	public var heldKey:Int = -1;
 	public var holdTime:Float = 0;
 	public var vibrate:Bool = false;
+	var art:Sprite;
 	public var onTap:Void->Void;
 	public var onHold:Void->Void;
 	public var upAlpha:Float;
 	public var downAlpha:Float;
+
+	/** El botón se encoge un poco mientras está pulsado. */
+	public function squash(down:Bool):Void
+		if (art != null) art.scaleX = art.scaleY = down ? 0.88 : 1;
 
 	public function new(getKey:Void->Int, label:String, color:Int, x:Float, y:Float, w:Float, h:Float, upAlpha:Float, downAlpha:Float, gradient:Bool = false)
 	{
@@ -563,30 +570,35 @@ private class TouchKey extends Sprite
 		this.x = x;
 		this.y = y;
 
-		if (gradient)
+		if (label == '') // carriles del hitbox
 		{
-			// Transparente arriba y con color abajo, como en P-Slice
-			var matrix = new openfl.geom.Matrix();
-			matrix.createGradientBox(w, h, Math.PI / 2);
-			graphics.beginGradientFill(LINEAR, [color, color], [0.05, 1], [0, 255], matrix);
+			if (gradient)
+			{
+				// Transparente arriba y con color abajo, como en P-Slice
+				var matrix = new openfl.geom.Matrix();
+				matrix.createGradientBox(w, h, Math.PI / 2);
+				graphics.beginGradientFill(LINEAR, [color, color], [0.05, 1], [0, 255], matrix);
+			}
+			else graphics.beginFill(color);
+			graphics.lineStyle(6, color);
+			graphics.drawRoundRect(6, 6, w - 12, h - 12, 36, 36);
+			graphics.endFill();
 		}
-		else graphics.beginFill(color);
-		graphics.drawRoundRect(3, 3, w - 6, h - 6, 24, 24);
-		graphics.endFill();
-		alpha = upAlpha;
+		else
+		{
+			// Zona táctil de todo el rectángulo, aunque el dibujo tenga huecos
+			graphics.beginFill(0, 0.001);
+			graphics.drawRect(0, 0, w, h);
+			graphics.endFill();
 
-		if (label != '')
-		{
-			var size = Std.int(Math.min(h * (label.length > 2 ? 0.3 : 0.45), w * 1.4 / Math.max(2, label.length)));
-			var text = new TextField();
-			text.defaultTextFormat = new TextFormat('_sans', size, 0x000000, true, null, null, null, null, TextFormatAlign.CENTER);
-			text.selectable = false;
-			text.mouseEnabled = false;
-			text.width = w;
-			text.height = size * 1.4;
-			text.y = (h - text.height) / 2;
-			text.text = label;
-			addChild(text);
+			art = new Sprite();
+			art.mouseEnabled = false;
+			art.mouseChildren = false;
+			art.x = w / 2;
+			art.y = h / 2;
+			ButtonArt.draw(art, label, color, w, h);
+			addChild(art);
 		}
+		alpha = upAlpha;
 	}
 }
